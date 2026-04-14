@@ -1,43 +1,22 @@
-import config
-import api
-import database as db
-import datetime
+from decimal import Decimal
 
-def add_share(ticker: str, start: datetime.datetime):
-    info = api.get_info(ticker)
-    if info is None:
-        return
-
-    db.Instrument.create(
-        ticker=ticker,
-        figi=info['figi'],
-        name=info['name'],
-        type="share",
-        tracked_from=start
-    )
-
-
+import runer
+import adapter
+import algorithm
+import reacter
 
 if __name__ == '__main__':
+    ya_data_adapter = adapter.YearDatabaseAdapter("SBER", 2025)
+    rsi = algorithm.RsiAlgorithm(period=20, min_sell_level=Decimal("80"), max_buy_level=Decimal("20"))
+    trend = algorithm.TrendBuySignal(period=600)
 
+    all = algorithm.CompositeAlgorithm(trend, rsi)
 
-    # Допустим, мы хотим получить данные по Сбербанку (если у него ID = 1 в твоей базе)
-    # с 1 января по 10 января.
-    # start_dt = datetime(2023, 1, 1)
-    # end_dt = datetime(2023, 12, 31)
-    #
-    #
-    #
-    # # 2. Получаем ДНЕВКИ
-    # df_days = get_aggregated_candles(instrument_id=6, start_time=start_dt, end_time=end_dt, timeframe='W-MON')
-    #
-    # for i in df_days.index:
-    #     row = df_days.loc[i]
-    #     print(i, row["open"] - row["close"])
+    ac = reacter.AccepterReacter(start_capital=1_000_000, coefficient=Decimal("0.0004"))
+    run = runer.Runer(adapter = ya_data_adapter, algorithm = all, reacter = ac, view=True)
 
-    # Запуск основного процесса
-    # update_all_candles()
+    run.run()
 
-    # Закомментированные тестовые вызовы:
-    # fig = find_figi_by_ticker("ROSN")
-    # add_instrument("ROSN", fig, "Роснефть", "share", datetime(2025, 1, 1))
+    ac.print_status()
+
+    input()
