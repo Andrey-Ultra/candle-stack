@@ -2,7 +2,7 @@ import datetime
 from decimal import Decimal
 
 
-class Candle():
+class Candle:
     def __init__(
             self,
             time: datetime.datetime,
@@ -20,14 +20,14 @@ class Candle():
         self.volume = volume
 
     def __str__(self):
-        return f"{self.time} {self.open} {self.high} {self.low} {self.close} {self.volume}"
+        return str(self.to_dict())
 
     def to_dict(self):
         return {
             'time': self.time,
-            'open': float(self.open),
-            'high': float(self.high),
-            'low': float(self.low),
-            'close': float(self.close),
-            'volume': int(self.volume)
+            'open': self.open,
+            'high': self.high,
+            'low': self.low,
+            'close': self.close,
+            'volume': self.volume
         }

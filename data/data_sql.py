@@ -11,28 +11,28 @@ class BaseModel(Model):
 
 
 class Instrument(BaseModel):
-    ticker = CharField(unique=True, index=True)
+    name = CharField(unique=True, index=True)
     figi = CharField()
-    name = CharField(null=True)
     type = CharField()
+    period_min = IntegerField(null=True)
 
     @classmethod
-    def get_by_ticker(cls, ticker: str) -> "Instrument | None":
-        return cls.get_or_none(cls.ticker == ticker)
+    def get_by_name(cls, name: str) -> "Instrument | None":
+        return cls.get(cls.name == name)
 
     @classmethod
-    def add_ticker(
+    def add_instrument(
             cls,
-            ticker: str,
+            name: str,
             figi: str,
-            name: str | None,
             instrument_type: str,
+            period_min: int,
     ):
         return cls.create(
-            ticker=ticker,
-            figi=figi,
             name=name,
+            figi=figi,
             type=instrument_type,
+            period_min=period_min,
         )
 
 
@@ -69,32 +69,6 @@ class Candle(BaseModel):
     @classmethod
     def get_candles(cls, instrument_id: int) -> list[candle.Candle]:
         rows = cls.select().where(cls.instrument == instrument_id).order_by(cls.time)
-
-        return [
-            candle.Candle(
-                time=row.time,
-                open=row.open,
-                high=row.high,
-                low=row.low,
-                close=row.close,
-                volume=row.volume,
-            )
-            for row in rows
-        ]
-
-    @classmethod
-    def get_candles_by_year(cls, instrument_id: int, year: int) -> list[candle.Candle]:
-        start = datetime.datetime(year, 1, 1)
-        end = datetime.datetime(year + 1, 1, 1)
-        rows = (
-            cls.select()
-            .where(
-                (cls.instrument == instrument_id)
-                & (cls.time >= start)
-                & (cls.time < end)
-            )
-            .order_by(cls.time)
-        )
 
         return [
             candle.Candle(

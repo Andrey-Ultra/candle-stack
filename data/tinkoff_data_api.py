@@ -4,7 +4,7 @@ from decimal import Decimal
 from t_tech.invest import Client, CandleInterval, HistoricCandle
 import config
 from time_utils import ensure_moscow
-import candle
+from data import candle
 
 
 def q_to_decimal(quotation) -> Decimal:
@@ -27,7 +27,7 @@ def get_candles_15m(figi: str, from_dt: datetime):
     with Client(config.TOKEN) as client:
         response = client.market_data.get_candles(
             figi=figi, from_=from_dt, to=from_dt + timedelta(days=1),
-            interval=CandleInterval.CANDLE_INTERVAL_15_MIN
+            interval=CandleInterval.CANDLE_INTERVAL_15M
         )
         return [create_candle(c) for c in response.candles if c.is_complete]
 

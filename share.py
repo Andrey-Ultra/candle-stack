@@ -1,8 +1,6 @@
 import datetime
 import time
-import candle
-import database_sql
-import tinkoff_api
+from data import candle, tinkoff_data_api
 from time_utils import ensure_moscow, now_moscow
 from lightweight_charts import Chart
 import pandas as pd

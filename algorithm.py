@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections import deque
 
-import candle
+from data import candle
 from decimal import Decimal
 
 

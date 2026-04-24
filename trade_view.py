@@ -1,7 +1,7 @@
 import pandas as pd
 from lightweight_charts import Chart
 
-from candle import Candle
+from data.candle import Candle
 
 
 class TradeView:

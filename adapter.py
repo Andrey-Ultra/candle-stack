@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-import candle
+from data import candle
 import share
 
 
