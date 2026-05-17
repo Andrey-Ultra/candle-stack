@@ -1,9 +1,13 @@
-import datetime
-import candle
+from pathlib import Path
+from . import candle
 from peewee import *
+from .interval import Interval
+from .instrument_type import InstrumentType
 
-db = SqliteDatabase("app.db")
-
+db = SqliteDatabase(
+    Path(__file__).parent / "app.db",
+    pragmas={'foreign_keys': 1}
+)
 
 class BaseModel(Model):
     class Meta:
@@ -14,29 +18,49 @@ class Instrument(BaseModel):
     name = CharField(unique=True, index=True)
     figi = CharField()
     type = CharField()
-    period_min = IntegerField(null=True)
+    interval = CharField()
 
-    @classmethod
-    def get_by_name(cls, name: str) -> "Instrument | None":
-        return cls.get(cls.name == name)
+    def get_interval(self) -> Interval | None:
+        if self.interval is None:
+            return None
+        return Interval[self.interval]
+
+    def get_type(self) -> InstrumentType | None:
+        if self.type is None:
+            return None
+        return InstrumentType(self.type)
 
     @classmethod
     def add_instrument(
             cls,
             name: str,
             figi: str,
-            instrument_type: str,
-            period_min: int,
+            instrument_type: InstrumentType = InstrumentType.SHARE,
+            interval: Interval = Interval.MIN_5,
     ):
         return cls.create(
             name=name,
             figi=figi,
-            type=instrument_type,
-            period_min=period_min,
+            type=instrument_type.value,
+            interval=interval.name,
         )
 
+    @classmethod
+    def delete_instrument(cls, instrument_id: int) -> bool:
+        """Удаляет инструмент и все его свечи (CASCADE). Возвращает True если удалён."""
+        deleted = cls.delete().where(cls.id == instrument_id).execute()
+        return deleted > 0
 
-class Candle(BaseModel):
+    @classmethod
+    def delete_all(cls) -> int:
+        """Удаляет все инструменты и их свечи (CASCADE). Возвращает кол-во удалённых."""
+        return cls.delete().execute()
+
+    @classmethod
+    def get_all_instruments(cls):
+        return list(cls.select())
+
+class CandleDB(BaseModel):
     instrument = ForeignKeyField(
         Instrument,
         backref="candles",
@@ -67,8 +91,10 @@ class Candle(BaseModel):
         )
 
     @classmethod
-    def get_candles(cls, instrument_id: int) -> list[candle.Candle]:
-        rows = cls.select().where(cls.instrument == instrument_id).order_by(cls.time)
+    def get_candles(cls, instrument_id: int, start: int = 0, count: int = None):
+        query = cls.select().where(cls.instrument == instrument_id).order_by(cls.time).offset(start)
+        if count is not None:
+            query = query.limit(count)
 
         return [
             candle.Candle(
@@ -79,8 +105,83 @@ class Candle(BaseModel):
                 close=row.close,
                 volume=row.volume,
             )
-            for row in rows
+            for row in query
         ]
+
+    @classmethod
+    def get_candles_by_month(cls, instrument_id: int, year: int, month: int, start: int = 0, count: int = None):
+        from datetime import datetime
+        import calendar
+        last_day = calendar.monthrange(year, month)[1]
+        from_dt = datetime(year, month, 1)
+        to_dt = datetime(year, month, last_day, 23, 59, 59)
+        query = (cls.select()
+                 .where(cls.instrument == instrument_id)
+                 .where(cls.time >= from_dt)
+                 .where(cls.time <= to_dt)
+                 .order_by(cls.time)
+                 .offset(start))
+        if count is not None:
+            query = query.limit(count)
+
+        return [
+            candle.Candle(
+                time=row.time,
+                open=row.open,
+                high=row.high,
+                low=row.low,
+                close=row.close,
+                volume=row.volume,
+            )
+            for row in query
+        ]
+
+    @classmethod
+    def get_candles_by_year(cls, instrument_id: int, year: int, start: int = 0, count: int = None):
+        from datetime import datetime
+        from_dt = datetime(year, 1, 1)
+        to_dt = datetime(year + 1, 1, 1)
+        query = (cls.select()
+                 .where(cls.instrument == instrument_id)
+                 .where(cls.time >= from_dt)
+                 .where(cls.time < to_dt)
+                 .order_by(cls.time)
+                 .offset(start))
+        if count is not None:
+            query = query.limit(count)
+
+        return [
+            candle.Candle(
+                time=row.time,
+                open=row.open,
+                high=row.high,
+                low=row.low,
+                close=row.close,
+                volume=row.volume,
+            )
+            for row in query
+        ]
+
+    @classmethod
+    def get_first_candle(cls, instrument_id: int) -> candle.Candle | None:
+        row = (
+            cls.select()
+            .where(cls.instrument == instrument_id)
+            .order_by(cls.time)
+            .first()
+        )
+
+        if row is None:
+            return None
+
+        return candle.Candle(
+            time=row.time,
+            open=row.open,
+            high=row.high,
+            low=row.low,
+            close=row.close,
+            volume=row.volume,
+        )
 
     @classmethod
     def get_last_candle(cls, instrument_id: int) -> candle.Candle | None:
@@ -106,8 +207,5 @@ class Candle(BaseModel):
 
 def initialize():
     db.connect(reuse_if_open=True)
-    db.create_tables([Instrument, Candle], safe=True)
+    db.create_tables([Instrument, CandleDB], safe=True)
 
-
-if __name__ == '__main__':
-    initialize()

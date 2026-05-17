@@ -22,12 +22,14 @@ class Candle:
     def __str__(self):
         return str(self.to_dict())
 
+    __repr__ = __str__
+
     def to_dict(self):
         return {
             'time': self.time,
-            'open': self.open,
-            'high': self.high,
-            'low': self.low,
-            'close': self.close,
+            'open': float(self.open),
+            'high': float(self.high),
+            'low': float(self.low),
+            'close': float(self.close),
             'volume': self.volume
         }
