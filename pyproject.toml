@@ -1,0 +1,23 @@
+[project]
+name = "candle-stack"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.14"
+dependencies = [
+    "ipykernel>=7.2.0",
+    "optuna>=4.8.0",
+    "pandas>=3.0.3",
+    "peewee>=4.0.6",
+    "rich>=15.0.0",
+    "t-tech-investments>=0.3.5",
+    "lightweight-charts",
+]
+
+[[tool.uv.index]]
+url = "https://opensource.tbank.ru/api/v4/projects/238/packages/pypi/simple"
+name = "tbank"
+explicit = true
+
+[tool.uv.sources]
+t-tech-investments = { index = "tbank" }
+lightweight-charts = { path = "lightweight-charts-python", editable = true }
